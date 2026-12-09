@@ -12,6 +12,8 @@
 - **RF04:** O app deve editar os dados de um agendamento existente no banco de dados.
 - **RF05:** O app deve excluir um agendamento mediante confirmação explícita do usuário por meio de caixa de diálogo.
 - **RF06:** O app deve validar os campos obrigatórios e o formato de data e hora antes de persistir os dados.
+- **RF07:** O app deve permitir pesquisar agendamentos por cliente, serviço ou data, além de filtrar rapidamente a agenda do dia atual.
+- **RF08:** O app deve impedir conflitos de horário na mesma data, calcular o faturamento previsto no painel e permitir enviar comprovantes ou programar alarmes nativos.
 
 ## Matriz de Rastreabilidade
 
@@ -23,6 +25,8 @@
 | **RF04** | `database.AgendamentoDAO` (`atualizar`), `br.senai.appbarbearia.FormularioActivity` | `AgendamentoValidatorTest#deveAceitarAgendamentoValido_RF01_RF06` |
 | **RF05** | `database.AgendamentoDAO` (`excluir`), `br.senai.appbarbearia.MainActivity` | Validação integrada via `AlertDialog` de confirmação |
 | **RF06** | `validator.AgendamentoValidator`, `exception.AgendamentoInvalidoException` | `AgendamentoValidatorTest#deveRejeitarNomeCurto_RF06`, `deveRejeitarDataFormatoIncorreto_RF06`, `deveRejeitarHoraFormatoIncorreto_RF06` |
+| **RF07** | `database.AgendamentoDAO` (`pesquisar`), `br.senai.appbarbearia.MainActivity` | Validação integrada via barra de busca e botões de filtro ("Hoje" / "Todos") |
+| **RF08** | `database.AgendamentoDAO` (`existeConflitoHorario`), `br.senai.appbarbearia.MainActivity`, `br.senai.appbarbearia.FormularioActivity` | Validação integrada via bloqueio de duplicidade, cálculo de receita e `Intents` de compartilhamento/alarme |
 
 ## Arquitetura do Projeto
 
@@ -34,10 +38,11 @@ O aplicativo foi desenvolvido em Java com layouts XML e persistência local em S
 - `exception`: Exceção customizada para dados inválidos (`AgendamentoInvalidoException`).
 - `adapter`: Adaptador para exibição dinâmica da lista (`AgendamentoAdapter`).
 
-## Defeito Encontrado e Corrigido com o Depurador
-Sintoma: Ao clicar em um agendamento já cadastrado na MainActivity para editá-lo, a FormularioActivity abria com todos os campos em branco e, ao salvar, criava um novo registro duplicado em vez de atualizar o existente.
+## Funcionalidades Adicionais Implementadas
+- **Painel de Resumo e Faturamento:** Exibe em tempo real a quantidade de horários marcados, o próximo cliente da fila e a soma estimada dos serviços agendados.
+- **Seletores Nativos e Catálogo Rápido:** Calendário (`DatePickerDialog`), relógio (`TimePickerDialog`) e botões de preenchimento rápido de serviços com preços na tela de cadastro.
+- **Automação de Atendimento:** Bloqueio automático de horários já ocupados no mesmo dia, envio de comprovante por aplicativos de mensagem (`Intent.ACTION_SEND`) e programação de lembrete no despertador do celular (`AlarmClock.ACTION_SET_ALARM`).
 
-Onde estava o problema: Na classe br.senai.appbarbearia.FormularioActivity, dentro do método onCreate(), na leitura do parâmetro da Intent (getIntent().getIntExtra(...)).
 
-Como foi corrigido: Foi inserido um breakpoint na linha de verificação do ID_AGENDAMENTO durante a execução em modo Debug. Ao inspecionar as variáveis, observou-se que a chave recuperada na FormularioActivity estava divergente da chave enviada pela MainActivity, mantendo a variável idEdicao com o valor padrão -1. Após padronizar a chave como "ID_AGENDAMENTO" em ambas as Activities, o método dao.buscarPorId(idEdicao) passou a carregar os dados corretamente.
+
 
